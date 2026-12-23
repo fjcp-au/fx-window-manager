@@ -5,6 +5,7 @@ A small macOS app that snaps a window when you drag it by its title bar and let 
 
 - [docs/functional-design.md](docs/functional-design.md): what it does, as you see it
 - [docs/technical-design.md](docs/technical-design.md): how it works
+- [docs/ideas.md](docs/ideas.md): what may come next
 
 
 ## Install
