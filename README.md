@@ -32,13 +32,15 @@ GitHub Actions does the release, in `.github/workflows/release.yml`:
 3. `brew update && brew upgrade --cask fx-window-manager`, to run it here
 
 - **Its secrets:** the signing certificate as a base64 `.p12` and its password (`SIGNING_CERTIFICATE_P12`, `SIGNING_CERTIFICATE_PASSWORD`), and an SSH deploy key that may push to the tap alone (`TAP_DEPLOY_KEY`)
-- **Tests** run on GitHub on every push, in `.github/workflows/test.yml`
+- **Tests** run on GitHub on every push, in `.github/workflows/test.yml`, which then builds both apps and keeps them for a week
 - **Same Xcode as the laptop:** both workflows pin Xcode 27.0; bump them when the laptop's Xcode changes
 
 
 ## Build and run
 
-A Swift package with no dependencies, so `swift build` and `swift test` work on their own. SwiftPM can't make a `.app`, so `scripts/build-app.py` assembles, signs and checks it, for the release workflow and for the safe scripts in `.microspace/safe-scripts/`:
+A Swift package with no dependencies, so `swift build` and `swift test` work on their own. SwiftPM can't make a `.app`, so `scripts/build-app.py` assembles, signs and checks it, for the release workflow and for the safe scripts in `.microspace/safe-scripts/`.
+
+By default the scripts leave the work to GitHub, to keep the load off the laptop: they wait for the test run of the pushed commit and download its apps. With `local` true they build and test here, for working offline.
 
 ```sh
 fx-build     # build/fx-window-manager.app, as a release builds it

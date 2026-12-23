@@ -1,16 +1,25 @@
 """
-helpers shared by the fx-* safe scripts; every command runs in the microspace root
+helpers shared by the fx-* safe scripts; every command runs in the microspace root;
+by default the work is GitHub's (Felix, 2026-12-23: to take the load off the laptop), here with local
 """
 
+import argparse
 import os
+import shutil
 import subprocess
+import tempfile
+import time
 
 from dataclasses import dataclass
 from pathlib     import Path
 from typing      import Any
 
 
-APP = "fx-window-manager"
+APP        = "fx-window-manager"
+REPOSITORY = "fjcp-au/fx-window-manager"
+WORKFLOW   = "test.yml"
+
+type RunID = str
 
 
 @dataclass(frozen=True)
@@ -54,6 +63,67 @@ def microspace_root() -> Path:
         "ERROR: MICA_MICROSPACE_ROOT is not set and this script is not in its "
         "expected place; set MICA_MICROSPACE_ROOT to the repo's root directory"
     )
+
+
+def local_arg() -> bool:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--local", choices=["true", "false"], default="false")
+    return parser.parse_args().local == "true"
+
+
+def github_run() -> RunID:
+    """
+    wait for GitHub's test run of HEAD, which also builds both apps; exit with its log if it failed
+    """
+
+    if git("status", "--porcelain", "--untracked-files=no"):
+        raise SystemExit("ERROR: uncommitted changes never reach GitHub: commit and push them (git-commit with push), or pass local true")
+
+    commit = git("rev-parse", "HEAD")
+    if not git("branch", "--remotes", "--contains", commit):
+        raise SystemExit(f"ERROR: {commit[:7]} is not on GitHub: push it (git-push), or pass local true")
+
+    run_id = find_run(commit)
+    print(f"waiting for GitHub's run of {commit[:7]}: https://github.com/{REPOSITORY}/actions/runs/{run_id}", flush=True)
+
+    watched = subprocess.run(["gh", "run", "watch", run_id, "--repo", REPOSITORY, "--exit-status", "--interval", "10"], stdout=subprocess.DEVNULL, check=False)
+    if watched.returncode != 0:
+        failed = subprocess.run(["gh", "run", "view", run_id, "--repo", REPOSITORY, "--log-failed"], capture_output=True, text=True, check=False)
+        print("\n".join(failed.stdout.splitlines()[-60:]))
+        raise SystemExit(f"ERROR: GitHub's run {run_id} failed; the end of its log is above")
+
+    return run_id
+
+
+def find_run(commit: str) -> RunID:
+    # A run appears a few seconds after the push.
+    for _ in range(24):
+        listed = subprocess.run(
+            ["gh", "run", "list", "--repo", REPOSITORY, "--workflow", WORKFLOW, "--commit", commit, "--event", "push", "--limit", "1", "--json", "databaseId", "--jq", ".[].databaseId"],
+            capture_output=True, text=True, check=False,
+        )
+        if run_id := listed.stdout.strip():
+            return run_id
+        time.sleep(5)
+
+    raise SystemExit(f"ERROR: no GitHub run of {commit[:7]} after two minutes; see https://github.com/{REPOSITORY}/actions")
+
+
+def download_bundle(run_id: RunID, variant: Variant) -> Path:
+    with tempfile.TemporaryDirectory() as folder:
+        run("gh", "run", "download", run_id, "--repo", REPOSITORY, "--name", variant.name, "--dir", folder)
+        shutil.rmtree(variant.bundle, ignore_errors=True)
+        variant.bundle.parent.mkdir(exist_ok=True)
+        run("ditto", "-x", "-k", f"{folder}/{variant.name}.zip", str(variant.bundle.parent))
+
+    # Signed on GitHub with the same certificate, so it keeps the Accessibility permission.
+    run("codesign", "--verify", "--strict", str(variant.bundle))
+    print(f"downloaded {variant.bundle}")
+    return variant.bundle
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=microspace_root(), capture_output=True, text=True, check=True).stdout.strip()
 
 
 def build_bundle(variant: Variant) -> Path:

@@ -11,6 +11,7 @@
 
 - `swift build` and `swift test` must run outside the sandbox: SwiftPM compiles its manifest inside its own `sandbox-exec`, which a nested sandbox refuses, and the compiler can't write its cache under `/var/folders`.
 - Use the `fx-build`, `fx-run` and `fx-test` safe scripts, which run outside it. They share the `_fx.py` helper (files starting with `_` are helpers, never listed as tools); the bundle itself is built, signed and checked by `scripts/build-app.py`, which the release workflow runs too.
+- **Build and test on GitHub, not here** (Felix, 2026-12-23: builds load the laptop, and he'd rather wait). Commit and push (`git-commit` with `push`), then `fx-test`, `fx-build` or `fx-run`: each waits for GitHub's test run of `HEAD` and downloads its apps. Pass `local` true only when offline or when Felix asks.
 - GitHub's workflows pin the laptop's Xcode (`runs-on: xcode-27` and `DEVELOPER_DIR` in `test.yml` and `release.yml`). When `xcodebuild -version` here changes, move both to the same Xcode, from the runner's list in `github.com/actions/runner-images`.
 - Each script needs front matter with both `description:` and `args:` (`args: []` when it takes none), or the loader skips it.
 - The build signs with the self-signed `fx-window-manager` certificate, never ad hoc and never a personal certificate: macOS ties the Accessibility permission to the signature, an ad-hoc one changes on every build, and a personal one shows its owner's email to anyone who downloads the app.
