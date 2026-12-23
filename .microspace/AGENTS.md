@@ -19,7 +19,17 @@
 
 ## Releasing
 
-- GitHub Actions does the release: `gh workflow run release -f version=X.Y.Z` (unsandboxed); the README's "Release" section has the steps, ending with `brew upgrade --cask fx-window-manager`. Watch it with `gh run watch`.
+When Felix says "release" or "ship", the agent does all of it; GitHub Actions does the work, so this replaces the `ship` skill's tag, push, publish and install steps here (`publish-release` and `install-release` are not used).
+
+1. **Check:** everything to ship is committed and pushed (`git status --short`, `git-fetch`), and the latest test run on GitHub for that commit passed (`gh run list --repo fjcp-au/fx-window-manager --workflow test.yml --limit 1`)
+2. **Pick the version:** semver from `git describe --tags --abbrev=0` and `git log <tag>..HEAD --oneline`
+3. **Start it:** `gh workflow run release --repo fjcp-au/fx-window-manager -f version=X.Y.Z`, as `run-shell` with `unsandboxed: true`; it bumps `Resources/Info.plist`, commits, tags, tests, builds, signs, publishes the release and updates the cask in `fjcp-au/homebrew-public`
+4. **Watch it:** `gh run watch <id> --repo fjcp-au/fx-window-manager --exit-status` (the id from `gh run list --workflow release.yml --limit 1`); on a failure, `gh run view <id> --log-failed`, fix, push and start it again (a failed run that already pushed its tag needs the next patch version)
+5. **Check it:** `gh release view vX.Y.Z` lists the zip and `SHA256SUMS`, and the tap's latest commit is "fx-window-manager X.Y.Z"
+6. **Bring the bump here:** `git-fetch`, then `git-pull-ff`
+7. **Install it here:** `brew update` and `brew upgrade --cask fx-window-manager`, unsandboxed; check `/Applications/fx-window-manager.app`'s version
+8. **Tell Felix** it is ready to restart; he quits and opens it himself
+
 - The tests also run on GitHub on every push; a push that breaks them shows a red mark on the commit.
 - The repo is public: no personal email, home folder path or private repo name in a commit, a file or the built app; commit as the GitHub no-reply address.
 - The version lives in `Resources/Info.plist` alone (`CFBundleShortVersionString` and `CFBundleVersion`), bumped in the commit being tagged (the release workflow makes that commit when run by hand).
