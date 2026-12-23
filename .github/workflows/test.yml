@@ -1,10 +1,12 @@
-# Runs the unit tests on a GitHub-hosted Mac, on every push and pull request.
+# Tests fx-window-manager on every push and pull request, then, for a push, builds both apps and
+# keeps them as the run's artifacts, so the laptop need not build: the fx-test, fx-build and fx-run
+# scripts wait for this run and download its apps.
 name: test
 
 on:
   push:
   pull_request:
-  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,7 +21,46 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
+
       - name: Swift version
         run: swift --version
+
       - name: Build and test
         run: swift test
+
+      # A pull request from a fork gets no secrets, so only a push or a run by hand builds the apps.
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: github.event_name != 'pull_request'
+
+      - uses: ./.github/actions/import-signing-certificate
+        if: github.event_name != 'pull_request'
+        with:
+          p12:      ${{ secrets.SIGNING_CERTIFICATE_P12 }}
+          password: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
+
+      - name: Build both apps
+        if: github.event_name != 'pull_request'
+        run: |
+          ./scripts/build-app.py
+          ./scripts/build-app.py --development
+          mkdir -p dist
+          ditto -c -k --keepParent build/fx-window-manager.app     dist/fx-window-manager.zip
+          ditto -c -k --keepParent build/fx-window-manager-dev.app dist/fx-window-manager-dev.zip
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name:           fx-window-manager
+          path:           dist/fx-window-manager.zip
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name:           fx-window-manager-dev
+          path:           dist/fx-window-manager-dev.zip
+          retention-days: 7
+
+      - name: Remove the signing keychain
+        if: always() && github.event_name != 'pull_request'
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

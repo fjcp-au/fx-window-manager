@@ -1,0 +1,37 @@
+# Imports the self-signed fx-window-manager certificate into a temporary keychain and trusts it
+# for code signing, so scripts/build-app.py finds it as it does on the author's Macs.
+# The workflow removes the keychain at the end: `security delete-keychain "$RUNNER_TEMP/signing.keychain-db"`.
+name:        Import the signing certificate
+description: Import the fx-window-manager certificate and key into a temporary keychain
+
+inputs:
+  p12:
+    description: The certificate and its key, as a base64 .p12 (secrets.SIGNING_CERTIFICATE_P12)
+    required:    true
+  password:
+    description: The .p12's password (secrets.SIGNING_CERTIFICATE_PASSWORD)
+    required:    true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        P12:          ${{ inputs.p12 }}
+        P12_PASSWORD: ${{ inputs.password }}
+      run: |
+        set -euo pipefail
+        KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+        KEYCHAIN_PASSWORD=$(openssl rand -base64 24)
+        echo "$P12" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+        security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+        security set-keychain-settings -lut 21600 "$KEYCHAIN"
+        security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+        security import "$RUNNER_TEMP/signing.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+        rm "$RUNNER_TEMP/signing.p12"
+        security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+        security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+        # Self-signed, so trusted for code signing here; the build looks for a trusted identity.
+        security find-certificate -c fx-window-manager -p "$KEYCHAIN" > "$RUNNER_TEMP/signing.pem"
+        sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/signing.pem"
+        security find-identity -v -p codesigning
