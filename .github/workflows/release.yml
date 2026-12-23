@@ -64,7 +64,7 @@ jobs:
       - name: Test
         run: swift test
 
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Import the signing certificate
         env:
