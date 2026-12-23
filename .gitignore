@@ -1,0 +1,20 @@
+# The agents' packages: only agent.json, who each agent is; the
+# conversations, shells and anything added later stay out
+**/*.agent/*
+!**/*.agent/agent.json
+
+# Swift, the assembled app and release zips
+/.build/
+/.swiftpm/
+/build/
+/dist/
+
+# Agents' temporary files
+/tmp/*
+!/tmp/.gitkeep
+
+__pycache__/
+.DS_Store
+
+# Mail between the agents: only the folder's own .gitignore is shared
+/.microspace/mail/*/

@@ -1,0 +1,9 @@
+{
+  "format": "fx-agent",
+  "version": 1,
+  "stamp": "2026-12-23-144622+1100",
+  "name": "signing-cert",
+  "role": "other",
+  "starter": "winman/2026-12-23-131535+1100",
+  "started": "2026-12-23T14:46:22+11:00"
+}

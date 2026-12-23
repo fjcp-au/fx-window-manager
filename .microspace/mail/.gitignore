@@ -1,0 +1,3 @@
+# Copied into each microspace's mail folder, .microspace/mail/, as .gitignore by `fx-macromail init`: the mover's lock and part files are never committed.
+.lock
+.*.part

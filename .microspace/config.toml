@@ -1,0 +1,34 @@
+#
+# This is the *microspace-level* config for *fx-microharness* (MICA) working on *fx-window-manager*
+#
+# Tier 3 of the config: it overrides the shipped defaults and your
+# $(user-config)/microspace.local.toml key by key, and its [toolbox] rules
+# run before theirs. $(microspace-config)/config.local.toml (tier 4,
+# gitignored) overrides it on this machine.
+#
+# [inference]
+# provider          = "<a provider's name>"      # this microspace's pick (a provider, or a shorthand of a provider and a model)
+# model             = "<one of its models>"      # ... and the model it runs (unset: the provider's default-model)
+# allowed-providers = ["<name>", "claude-code-opus"]  # unset: every provider is allowed
+format  = "fx-microspace-config"
+version = 2
+
+[toolbox]
+rules = [
+    # This microspace's own rules; first match wins. The shipped defaults already let the agent write, in this folder,
+    # AGENTS.md, AGENTS.local.md, rules/, skills/, transfer/, mail/ and the memory files, and in the project, docs/,
+    # README.md, tmp/ and .gitignore (TMPDIR is $/tmp/); the rest of the project and of this folder is read-only.
+    # Open what the agent may change by adding rules here, for example (uncomment, or write your own):
+    #   { action = "allow", op = "files-*", path = "$/src/" },
+
+    # The Swift package's sources; swift build and swift test run outside the sandbox, through the fx-* safe scripts
+    { action = "allow", op = "files-*", path = "$/Package.swift", missing = "ok" },
+    { action = "allow", op = "files-*", path = "$/Resources/",    missing = "ok" },
+    { action = "allow", op = "files-*", path = "$/Sources/",      missing = "ok" },
+    { action = "allow", op = "files-*", path = "$/Tests/",        missing = "ok" },
+]
+
+[mail]
+# This microspace's mail, in .microspace/mail/: set up by `fx-macromail init`, and read by the mover at each start and restart.
+# The address other microspaces send to: lowercase letters and digits only.
+address = "winman"
