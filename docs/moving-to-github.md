@@ -12,7 +12,7 @@ How fx-window-manager went from building, testing and releasing on the laptop to
 
 ## Where it ended up
 
-- **Every push, on any branch:** GitHub runs the tests, then builds both apps (the release app and the development copy), signs and checks them, and keeps them for a week
+- **Every push that changes the app, on any branch:** GitHub runs the tests, then builds both apps (the release app and the development copy), signs and checks them, and keeps them for a week
 - **The agents' `fx-test`, `fx-build` and `fx-run`:** wait for that run and download its apps, so nothing builds here; `local` true builds here, for working offline
 - **A release:** `gh workflow run release -f version=X.Y.Z` bumps the version, commits, tags, tests, builds, signs, publishes the GitHub release and updates the Homebrew cask; then `brew upgrade` here
 - **Timings:** a test run takes about a minute on GitHub (11 s from scratch on the laptop, 2 s after a small change); building both apps adds about 20 s; a release takes about a minute and a half
@@ -63,7 +63,8 @@ macOS ties the Accessibility permission to the signature, so GitHub must sign wi
 
 `.github/workflows/test.yml`:
 
-- **Runs on** every push to any branch, every pull request, and by hand
+- **Runs on** every push to any branch and every pull request that changes the app, and by hand
+- **Not for docs alone:** `paths` lists what can change the app (code, tests, package, resources, build scripts, the workflow itself); a push of docs or notes starts no run, and the agents' scripts then wait for the run of the latest commit that did change the app (`BUILD_PATHS` in `_fx.py`, kept the same as the workflow's list)
 - **Steps:** check out, print the Swift version, `swift test`; then, except for a pull request (a fork's gets no secrets), import the certificate, build both apps with the build script, zip them with `ditto` and upload them as artifacts kept for a week
 - **Zipped first:** an artifact loses the executable bit and links, so each app goes up as a `ditto` zip
 
@@ -131,7 +132,7 @@ On both the app's repo and the tap:
 - [ ] One build script that both the laptop and GitHub run, with its checks inside it
 - [ ] The laptop's toolchain found and pinned in every workflow
 - [ ] Signing secrets in the repo (if the project signs), and the local exports deleted
-- [ ] A test workflow on every push, uploading what it builds
+- [ ] A test workflow on every push that changes the app, uploading what it builds
 - [ ] A release workflow, proved by one real release
 - [ ] The agents' build and test scripts waiting for GitHub, with a `local` way out
 - [ ] Issues, wiki, projects and outside pull requests off; main and tags protected

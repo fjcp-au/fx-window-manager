@@ -32,6 +32,6 @@ When Felix says "release" or "ship", the agent does all of it; GitHub Actions do
 7. **Install it here:** `brew update` and `brew upgrade --cask fx-window-manager`, unsandboxed; check `/Applications/fx-window-manager.app`'s version
 8. **Tell Felix** it is ready to restart; he quits and opens it himself
 
-- The tests also run on GitHub on every push; a push that breaks them shows a red mark on the commit.
+- The tests also run on GitHub on every push that changes the app (code, tests, resources, scripts, the test workflow); a push that breaks them shows a red mark on the commit. Docs and notes start no run, so push them freely.
 - The repo is public: no personal email, home folder path or private repo name in a commit, a file or the built app; commit as the GitHub no-reply address.
 - The version lives in `Resources/Info.plist` alone (`CFBundleShortVersionString` and `CFBundleVersion`), bumped in the commit being tagged (the release workflow makes that commit when run by hand).

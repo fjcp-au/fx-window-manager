@@ -3,9 +3,21 @@
 # scripts wait for this run and download its apps.
 name: test
 
+# Only a change that can change the app starts a run: docs and agents' notes don't.
+# Keep these paths the same as BUILD_PATHS in .microspace/safe-scripts/_fx.py.
 on:
   push:
+    paths: &build-paths
+      - "Package.swift"
+      - "Package.resolved"
+      - "Sources/**"
+      - "Tests/**"
+      - "Resources/**"
+      - "scripts/**"
+      - ".github/workflows/test.yml"
+      - ".github/actions/**"
   pull_request:
+    paths: *build-paths
   workflow_dispatch:
 
 permissions:

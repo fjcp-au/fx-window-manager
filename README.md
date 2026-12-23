@@ -33,7 +33,7 @@ GitHub Actions does the release, in `.github/workflows/release.yml`:
 3. `brew update && brew upgrade --cask fx-window-manager`, to run it here
 
 - **Its secrets:** the signing certificate as a base64 `.p12` and its password (`SIGNING_CERTIFICATE_P12`, `SIGNING_CERTIFICATE_PASSWORD`), and an SSH deploy key that may push to the tap alone (`TAP_DEPLOY_KEY`)
-- **Tests** run on GitHub on every push, in `.github/workflows/test.yml`, which then builds both apps and keeps them for a week
+- **Tests** run on GitHub on every push that changes the app (not docs alone), in `.github/workflows/test.yml`, which then builds both apps and keeps them for a week
 - **Same Xcode as the laptop:** both workflows pin Xcode 27.0; bump them when the laptop's Xcode changes
 
 
@@ -67,4 +67,4 @@ The log is at `~/.local/state/fx-window-manager/fx-window-manager.txt` (the deve
 | `Tests/fx-window-manager-core-tests/` | unit tests for the library                                                     |
 | `Resources/Info.plist`                | the bundle's identity and version                                              |
 | `scripts/`                            | the build script, and the one-off script that makes the signing certificate    |
-| `.github/workflows/`                  | the tests on every push, and the release                                       |
+| `.github/workflows/`                  | the tests on each push that changes the app, and the release                   |

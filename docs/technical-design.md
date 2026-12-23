@@ -95,7 +95,7 @@ SwiftPM can't make a `.app` bundle, so a build script assembles it around the ap
 
 The development bundle differs only in its `Info.plist`: name `fx-window-manager-dev`, bundle ID `au.fjcp.fx-window-manager.dev`. So macOS gives it its own Accessibility entry, and it writes its own log. Its menus take the name from the bundle.
 
-GitHub Actions runs the tests on every push (`.github/workflows/test.yml`), then builds both bundles and keeps them as the run's artifacts for a week (not for a pull request, which gets no secrets), and does the release (`.github/workflows/release.yml`), on a GitHub-hosted Mac:
+GitHub Actions runs the tests on every push that changes the app, not on docs alone (`.github/workflows/test.yml`), then builds both bundles and keeps them as the run's artifacts for a week (not for a pull request, which gets no secrets), and does the release (`.github/workflows/release.yml`), on a GitHub-hosted Mac:
 
 - **Toolchain:** the same Xcode as the author's Mac (27.0, build 27A266a, Swift 6.4), on the `xcode-27` runner with `DEVELOPER_DIR` set; when the Mac's Xcode moves on, both workflows move with it
 

@@ -19,6 +19,9 @@ APP        = "fx-window-manager"
 REPOSITORY = "fjcp-au/fx-window-manager"
 WORKFLOW   = "test.yml"
 
+# The paths whose change starts the test run; keep them the same as the push paths in .github/workflows/test.yml.
+BUILD_PATHS = ("Package.swift", "Package.resolved", "Sources", "Tests", "Resources", "scripts", ".github/workflows/test.yml", ".github/actions")
+
 type RunID = str
 
 
@@ -73,15 +76,18 @@ def local_arg() -> bool:
 
 def github_run() -> RunID:
     """
-    wait for GitHub's test run of HEAD, which also builds both apps; exit with its log if it failed
+    wait for GitHub's test run of HEAD, which also builds both apps; exit with its log if it failed;
+    commits that change none of BUILD_PATHS start no run, so it is the run of the latest one that did
     """
 
     if git("status", "--porcelain", "--untracked-files=no"):
         raise SystemExit("ERROR: uncommitted changes never reach GitHub: commit and push them (git-commit with push), or pass local true")
 
-    commit = git("rev-parse", "HEAD")
-    if not git("branch", "--remotes", "--contains", commit):
-        raise SystemExit(f"ERROR: {commit[:7]} is not on GitHub: push it (git-push), or pass local true")
+    head = git("rev-parse", "HEAD")
+    if not git("branch", "--remotes", "--contains", head):
+        raise SystemExit(f"ERROR: {head[:7]} is not on GitHub: push it (git-push), or pass local true")
+
+    commit = git("log", "-1", "--format=%H", "HEAD", "--", *BUILD_PATHS)
 
     run_id = find_run(commit)
     print(f"waiting for GitHub's run of {commit[:7]}: https://github.com/{REPOSITORY}/actions/runs/{run_id}", flush=True)
