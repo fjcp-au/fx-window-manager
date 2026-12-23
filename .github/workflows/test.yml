@@ -11,7 +11,12 @@ permissions:
 
 jobs:
   test:
-    runs-on: macos-26
+    # The same Xcode (and so Swift) as the author's Mac: Xcode 27.0, build 27A266a, Swift 6.4.
+    # When the Mac's Xcode moves on, move this and release.yml with it; the runner's
+    # Xcodes are listed in the macOS 27 readme of github.com/actions/runner-images.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
       - name: Swift version

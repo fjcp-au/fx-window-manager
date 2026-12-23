@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 """
-build fx-window-manager.app (or the development fx-window-manager-dev.app) into build/, signed;
+build fx-window-manager.app (or the development fx-window-manager-dev.app) into build/, signed and checked;
 the one way to build the bundle, used by the fx-build and fx-run scripts and by the release workflow
 """
 
@@ -75,7 +75,21 @@ def build_bundle(variant: Variant) -> Path:
     # time; a certificate's doesn't. The certificate is self-signed, so the
     # signature names no person.
     run("codesign", "--force", "--sign", identity, str(variant.bundle))
+
+    check_bundle(variant.bundle, binary)
     return variant.bundle
+
+
+def check_bundle(bundle: Path, binary: Path) -> None:
+    run("codesign", "--verify", "--strict", str(bundle))
+
+    details = subprocess.run(["codesign", "-dvv", str(bundle)], capture_output=True, text=True, check=False)
+    if f"Authority={CERTIFICATE}" not in details.stderr.splitlines():
+        raise SystemExit(f'ERROR: {bundle.name} is not signed by the "{CERTIFICATE}" certificate')
+
+    # The app is public: a home folder's path would name whoever built it.
+    if "/Users/" in subprocess.run(["strings", str(binary)], capture_output=True, text=True, check=True).stdout:
+        raise SystemExit(f"ERROR: {binary.name} names a home folder (/Users/...)")
 
 
 def write_info_plist(source: Path, target: Path, variant: Variant) -> None:

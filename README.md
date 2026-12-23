@@ -33,11 +33,12 @@ GitHub Actions does the release, in `.github/workflows/release.yml`:
 
 - **Its secrets:** the signing certificate as a base64 `.p12` and its password (`SIGNING_CERTIFICATE_P12`, `SIGNING_CERTIFICATE_PASSWORD`), and an SSH deploy key that may push to the tap alone (`TAP_DEPLOY_KEY`)
 - **Tests** run on GitHub on every push, in `.github/workflows/test.yml`
+- **Same Xcode as the laptop:** both workflows pin Xcode 27.0; bump them when the laptop's Xcode changes
 
 
 ## Build and run
 
-A Swift package with no dependencies, so `swift build` and `swift test` work on their own. SwiftPM can't make a `.app`, so `scripts/build-app.py` assembles and signs it, for the release workflow and for the safe scripts in `.microspace/safe-scripts/`:
+A Swift package with no dependencies, so `swift build` and `swift test` work on their own. SwiftPM can't make a `.app`, so `scripts/build-app.py` assembles, signs and checks it, for the release workflow and for the safe scripts in `.microspace/safe-scripts/`:
 
 ```sh
 fx-build     # build/fx-window-manager.app, as a release builds it

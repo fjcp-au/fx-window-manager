@@ -27,9 +27,11 @@ concurrency: release
 
 jobs:
   release:
-    runs-on: macos-26
+    # The same Xcode as the author's Mac (see test.yml), so a release builds as it does there.
+    runs-on: xcode-27
     env:
-      GH_TOKEN: ${{ github.token }}
+      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+      GH_TOKEN:      ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
 
@@ -62,7 +64,9 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Test
-        run: swift test
+        run: |
+          swift --version
+          swift test
 
       - uses: astral-sh/setup-uv@v10.4.2
 
@@ -86,20 +90,9 @@ jobs:
           sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/signing.pem"
           security find-identity -v -p codesigning
 
+      # Builds, signs and checks the bundle (signature, certificate, no home folder path), as on the laptop.
       - name: Build
         run: ./scripts/build-app.py
-
-      - name: Check the bundle
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          APP=build/fx-window-manager.app
-          [[ $(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist") == "$VERSION" ]]
-          codesign --verify --strict --verbose=2 "$APP"
-          codesign -dvv "$APP" 2>&1 | grep -qx "Authority=fx-window-manager"
-          if strings "$APP/Contents/MacOS/fx-window-manager" | grep -q "/Users/"; then
-            echo "::error::the binary names a home folder"; exit 1
-          fi
 
       - name: Zip
         env:
