@@ -91,10 +91,11 @@ macOS ties the Accessibility permission to the signature, so GitHub must sign wi
 `.microspace/safe-scripts/_fx.py`, behind `fx-test`, `fx-build` and `fx-run`:
 
 - **Refuses** uncommitted or unpushed work, which GitHub can't see
-- **Finds** the test run of `HEAD` (it appears a few seconds after the push) and watches it; on a failure, prints the end of its log
+- **Finds** the test run of the latest commit that changed the app (`HEAD`, unless only docs or notes came after it), waiting the few seconds a run takes to appear after a push, and watches it; on a failure, prints the end of its log
 - **Downloads** the app the run built, unzips it into `build/` and verifies its signature; `fx-run` then launches it as before
 - **`local` true** does it all here instead
 - **The agents' instructions** say to build and test on GitHub, and to build here only offline or when Felix asks
+- **A known limit:** the built apps are kept for a week, so when the latest change to the app is older than that, the download fails; push a change to the app, or build here with `local` true
 
 
 ### 9. Lock the repos down
@@ -122,6 +123,8 @@ On both the app's repo and the tap:
 - **A fresh machine's tap** must be trusted before `brew audit` will load it: `brew trust fjcp-au/public`
 - **openssl** reads a macOS-exported `.p12` only with `-legacy`
 - **`gh run list --commit`** needs the full commit hash, not a short one
+- **Every push started a run** at first, docs included; a `paths` list on the workflow's triggers fixed that, and the scripts had to learn to look past docs-only commits
+- **An artifact loses the executable bit,** so the apps go up as `ditto` zips
 - **The runner's default Xcode** is not always the one wanted: select it by path
 - **The MICA sandbox** won't write to `.github/`, `scripts/` or `.microspace/safe-scripts/`: those writes need `unsandboxed`
 
