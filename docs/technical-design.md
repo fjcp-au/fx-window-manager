@@ -90,7 +90,7 @@ SwiftPM can't make a `.app` bundle, so a build script assembles it around the ap
 - `fx-build`: the release bundle, `build/fx-window-manager.app`
 - `fx-run`: the development bundle, `build/fx-window-manager-dev.app`; stop the installed app and any running development copy, and launch it
 - `fx-test`: the library's unit tests
-- **GitHub by default:** each script needs `HEAD` committed and pushed, waits for GitHub's test run of it, and downloads the bundle that run built (or prints the end of its log if it failed)
+- **GitHub by default:** each script needs `HEAD` committed and pushed, waits for GitHub's test run of it, and downloads the bundle that run built (or prints the end of its log if it failed); when the bundle has expired after a week, it runs that run again first
 - **`local` true:** the same work on the laptop, for working offline
 
 The development bundle differs only in its `Info.plist`: name `fx-window-manager-dev`, bundle ID `au.fjcp.fx-window-manager.dev`. So macOS gives it its own Accessibility entry, and it writes its own log. Its menus take the name from the bundle.

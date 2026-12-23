@@ -91,14 +91,16 @@ def github_run() -> RunID:
 
     run_id = find_run(commit)
     print(f"waiting for GitHub's run of {commit[:7]}: https://github.com/{REPOSITORY}/actions/runs/{run_id}", flush=True)
+    watch_run(run_id)
+    return run_id
 
+
+def watch_run(run_id: RunID) -> None:
     watched = subprocess.run(["gh", "run", "watch", run_id, "--repo", REPOSITORY, "--exit-status", "--interval", "10"], stdout=subprocess.DEVNULL, check=False)
     if watched.returncode != 0:
         failed = subprocess.run(["gh", "run", "view", run_id, "--repo", REPOSITORY, "--log-failed"], capture_output=True, text=True, check=False)
         print("\n".join(failed.stdout.splitlines()[-60:]))
         raise SystemExit(f"ERROR: GitHub's run {run_id} failed; the end of its log is above")
-
-    return run_id
 
 
 def find_run(commit: str) -> RunID:
@@ -116,6 +118,15 @@ def find_run(commit: str) -> RunID:
 
 
 def download_bundle(run_id: RunID, variant: Variant) -> Path:
+    # The apps are kept for a week; after that, running the same run again
+    # builds the same commit afresh (GitHub allows it for 30 days).
+    if not artifact_kept(run_id, variant.name):
+        print(f"{variant.name} from run {run_id} has expired; running it again", flush=True)
+        if subprocess.run(["gh", "run", "rerun", run_id, "--repo", REPOSITORY], check=False).returncode != 0:
+            raise SystemExit("ERROR: GitHub won't run it again (too old?): push a change to the app, or pass local true")
+        time.sleep(10)
+        watch_run(run_id)
+
     with tempfile.TemporaryDirectory() as folder:
         run("gh", "run", "download", run_id, "--repo", REPOSITORY, "--name", variant.name, "--dir", folder)
         shutil.rmtree(variant.bundle, ignore_errors=True)
@@ -126,6 +137,14 @@ def download_bundle(run_id: RunID, variant: Variant) -> Path:
     run("codesign", "--verify", "--strict", str(variant.bundle))
     print(f"downloaded {variant.bundle}")
     return variant.bundle
+
+
+def artifact_kept(run_id: RunID, name: str) -> bool:
+    listed = subprocess.run(
+        ["gh", "api", f"repos/{REPOSITORY}/actions/runs/{run_id}/artifacts", "--jq", f'.artifacts[] | select(.name == "{name}" and (.expired | not)) | .id'],
+        capture_output=True, text=True, check=False,
+    )
+    return bool(listed.stdout.strip())
 
 
 def git(*args: str) -> str:

@@ -95,7 +95,7 @@ macOS ties the Accessibility permission to the signature, so GitHub must sign wi
 - **Downloads** the app the run built, unzips it into `build/` and verifies its signature; `fx-run` then launches it as before
 - **`local` true** does it all here instead
 - **The agents' instructions** say to build and test on GitHub, and to build here only offline or when Felix asks
-- **A known limit:** the built apps are kept for a week, so when the latest change to the app is older than that, the download fails; push a change to the app, or build here with `local` true
+- **Expired apps:** the built apps are kept for a week; when they have expired, the script runs the same run again (`gh run rerun`), which builds the same commit afresh, and downloads from that; GitHub allows a rerun for 30 days, after which the script says to push a change to the app or build here with `local` true
 
 
 ### 9. Lock the repos down
