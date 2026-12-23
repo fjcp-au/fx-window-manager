@@ -83,7 +83,7 @@ SwiftPM can't make a `.app` bundle, so a build script assembles it around the ap
 
 ## Build, test and release
 
-Safe scripts in `.microspace/safe-scripts/`, over a shared helper. They run outside the sandbox, which `swift build` needs. Both bundles hold the same release binary, stripped of debug and local symbols (which name the build machine's folders), and are signed with the `fx-window-manager` certificate.
+`scripts/build-app.py` builds either bundle, for the release workflow and for the safe scripts in `.microspace/safe-scripts/`, which run outside the sandbox (`swift build` needs that). Both bundles hold the same release binary, stripped of debug and local symbols (which name the build machine's folders), and are signed with the `fx-window-manager` certificate.
 
 - `fx-build`: assemble the release bundle, `build/fx-window-manager.app`
 - `fx-run`: assemble the development bundle, `build/fx-window-manager-dev.app`, stop the installed app and any running development copy, and launch it
@@ -91,7 +91,12 @@ Safe scripts in `.microspace/safe-scripts/`, over a shared helper. They run outs
 
 The development bundle differs only in its `Info.plist`: name `fx-window-manager-dev`, bundle ID `au.fjcp.fx-window-manager.dev`. So macOS gives it its own Accessibility entry, and it writes its own log. Its menus take the name from the bundle.
 
-Releases are annotated `vX.Y.Z` tags; the version is bumped in `Resources/Info.plist` in the commit being tagged. The release zips `fx-build`'s bundle, publishes it on GitHub and updates the cask in the public tap, `fjcp-au/homebrew-public`; `brew upgrade --cask fx-window-manager` then installs it.
+GitHub Actions runs the tests on every push (`.github/workflows/test.yml`) and does the release (`.github/workflows/release.yml`), on a GitHub-hosted Mac:
+
+- **Started** by hand with a version, when it bumps `Resources/Info.plist`, commits and tags `vX.Y.Z` itself, or by pushing such a tag
+- **Signing:** it imports the certificate from the repo's secrets into a temporary keychain, and trusts it for code signing there, as on the author's Macs
+- **Then** it tests, builds the release bundle with `scripts/build-app.py`, checks its version and signature, zips it with `ditto`, publishes the GitHub release with `SHA256SUMS`, and sets the cask's version and sha256 in the public tap, `fjcp-au/homebrew-public`, pushing with a deploy key that may write to the tap alone
+- `brew upgrade --cask fx-window-manager` then installs it
 
 
 ## Testing

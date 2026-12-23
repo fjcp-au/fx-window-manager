@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # ---
-# description: "build the release bundle, build/fx-window-manager.app: swift build, the bundle assembled, its binary stripped, its icon generated, and signed with the self-signed fx-window-manager certificate; the bundle a release zips"
+# description: "build the release bundle, build/fx-window-manager.app, with scripts/build-app.py (as the release workflow does): swift build, the bundle assembled, its binary stripped, its icon generated, and signed with the self-signed fx-window-manager certificate"
 # args:        []
-# when:        you need the app built, to check it compiles or to zip it for a release
+# when:        you need the app built, to check it compiles or to try a release build by hand
 # timeout:     600
 # stdout:      swift build's output, then a line naming the built bundle
 # ---
@@ -17,8 +17,7 @@ from _fx import PRODUCTION, build_bundle
 
 
 def main() -> int:
-    bundle = build_bundle(PRODUCTION)
-    print(f"built {bundle}")
+    build_bundle(PRODUCTION)
     return 0
 
 

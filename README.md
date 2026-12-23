@@ -25,24 +25,28 @@ brew upgrade --cask fx-window-manager   # to update
 
 ## Release
 
-1. Bump the version in `Resources/Info.plist`, commit, tag `vX.Y.Z` and push
-2. `fx-build`, then zip the bundle: `ditto -c -k --keepParent build/fx-window-manager.app tmp/release/X.Y.Z/fx-window-manager-X.Y.Z.zip`
-3. `publish-release`, with `tap` set to a checkout of `fjcp-au/homebrew-public`: it publishes the zip on GitHub and updates the cask's version and checksum
-4. `brew update && brew upgrade --cask fx-window-manager`, to run it here
+GitHub Actions does the release, in `.github/workflows/release.yml`:
+
+1. `gh workflow run release -f version=X.Y.Z` (or the "Run workflow" button on the repo's Actions tab): it bumps `Resources/Info.plist`, commits, tags `vX.Y.Z` and pushes; pushing a `vX.Y.Z` tag whose commit already has that version starts it too
+2. It tests, builds, signs, zips, publishes the GitHub release and updates the cask in `fjcp-au/homebrew-public`
+3. `brew update && brew upgrade --cask fx-window-manager`, to run it here
+
+- **Its secrets:** the signing certificate as a base64 `.p12` and its password (`SIGNING_CERTIFICATE_P12`, `SIGNING_CERTIFICATE_PASSWORD`), and an SSH deploy key that may push to the tap alone (`TAP_DEPLOY_KEY`)
+- **Tests** run on GitHub on every push, in `.github/workflows/test.yml`
 
 
 ## Build and run
 
-A Swift package with no dependencies, so `swift build` and `swift test` work on their own. SwiftPM can't make a `.app`, so the safe scripts in `.microspace/safe-scripts/` assemble it:
+A Swift package with no dependencies, so `swift build` and `swift test` work on their own. SwiftPM can't make a `.app`, so `scripts/build-app.py` assembles and signs it, for the release workflow and for the safe scripts in `.microspace/safe-scripts/`:
 
 ```sh
-fx-build     # build/fx-window-manager.app, the bundle a release zips
+fx-build     # build/fx-window-manager.app, as a release builds it
 fx-run       # build/fx-window-manager-dev.app, launched in place of the installed app
 fx-test      # the library's unit tests
 ```
 
 - **The development copy** has its own name, Accessibility permission and log; to go back, quit it and open `fx-window-manager`
-- **Signing:** both are signed with a self-signed certificate named `fx-window-manager`; make it once with `scripts/make-signing-certificate.py`, and import the same one on every Mac that builds a release
+- **Signing:** both are signed with a self-signed certificate named `fx-window-manager`; make it once with `scripts/make-signing-certificate.py`, and import the same one on every Mac that builds, and into the release workflow's secrets
 - **First launch** of either: macOS asks for Accessibility access, and the app waits until it has it
 
 The log is at `~/.local/state/fx-window-manager/fx-window-manager.txt` (the development copy's is `fx-window-manager-dev.txt` beside it), or under `$XDG_STATE_HOME`; click the Dock icon to open it.
@@ -58,4 +62,5 @@ The log is at `~/.local/state/fx-window-manager/fx-window-manager.txt` (the deve
 | `Sources/fx-window-manager-icon/`     | writes `AppIcon.icns` into the bundle at build time                            |
 | `Tests/fx-window-manager-core-tests/` | unit tests for the library                                                     |
 | `Resources/Info.plist`                | the bundle's identity and version                                              |
-| `scripts/`                            | the one-off script that makes the signing certificate                          |
+| `scripts/`                            | the build script, and the one-off script that makes the signing certificate    |
+| `.github/workflows/`                  | the tests on every push, and the release                                       |
