@@ -68,3 +68,8 @@ The log is at `~/.local/state/fx-window-manager/fx-window-manager.txt` (the deve
 | `Resources/Info.plist`                | the bundle's identity and version                                              |
 | `scripts/`                            | the build script, and the one-off script that makes the signing certificate    |
 | `.github/workflows/`                  | the tests on each push that changes the app, and the release                   |
+
+
+## Licence
+
+MIT, in [LICENSE](LICENSE).

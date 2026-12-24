@@ -28,6 +28,7 @@ GitHub's standard runners are free for public repos; a private repo spends the a
 - **Review for private information:** emails, home folder paths, private repo names, real places and times in examples and tests, personal signing certificates (they show their owner's email)
 - **Start the history afresh** when old commits carry private information: a new `.git`, one root commit, the old history kept in a private repo (here `fjcp-dev/fx-window-manager-old`)
 - **Commit as the GitHub no-reply address,** set in the repo's own git config
+- **Add a licence:** without one, a public repo is all rights reserved; this one and the tap are MIT, in `LICENSE`
 - **Keep the agents' conversations out:** `.gitignore` takes `**/*.agent/*` but not `**/*.agent/agent.json`
 - **Organisations:** public repos in `fjcp-au`, private ones in `fjcp-dev`
 
@@ -132,6 +133,7 @@ On both the app's repo and the tap:
 ## Checklist for another project
 
 - [ ] Repo fit to be public, or the cost of private Mac minutes accepted
+- [ ] A `LICENSE` file
 - [ ] One build script that both the laptop and GitHub run, with its checks inside it
 - [ ] The laptop's toolchain found and pinned in every workflow
 - [ ] Signing secrets in the repo (if the project signs), and the local exports deleted
